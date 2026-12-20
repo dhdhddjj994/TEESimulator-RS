@@ -75,6 +75,12 @@ if [ -f /data/local/tmp/lunatrace_watch.pid ]; then
   rm -f /data/local/tmp/lunatrace_watch.pid
 fi
 
+# Restart the daemon so an updated classes.dex/service.apk takes effect at once;
+# the supervisor forks a fresh daemon that loads the new code.
+for pid in $(pidof TEESimulator); do
+  kill "$pid" 2>/dev/null
+done
+
 ui_print "- Extracting $ARCH libraries"
 install_file "lib/$ABI_DIR/libTEESimulator.so" "$MODPATH"
 install_file "lib/$ABI_DIR/libinject.so" "$MODPATH"

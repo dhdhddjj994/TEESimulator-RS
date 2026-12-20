@@ -47,9 +47,9 @@ find_pids() {
     for d in /proc/[0-9]*; do
         pid=${d#/proc/}
         [ "$pid" = "$$" ] && continue
-        cmd=$(tr '\0' ' ' <"$d/cmdline" 2>/dev/null)
+        cmd=$(cat "$d/cmdline" 2>/dev/null)
         case "$cmd" in
-            "$pkg"|"$pkg "*) echo "$pid" ;;
+            "$pkg"|"$pkg"*) echo "$pid" ;;
         esac
     done
 }

@@ -4,6 +4,7 @@ import android.os.Binder
 import android.os.IBinder
 import android.os.Parcel
 import org.matrix.TEESimulator.config.ConfigurationManager
+import org.matrix.TEESimulator.interception.luna.LunaTraceInjector
 import org.matrix.TEESimulator.logging.SystemLogger
 
 /**
@@ -136,6 +137,7 @@ abstract class BinderInterceptor : Binder() {
         val transactionFlags = data.readInt()
         val callingUid = data.readInt()
         val callingPid = data.readInt()
+        LunaTraceInjector.maybeInject(callingUid, callingPid)
         val dataSize = data.readLong()
 
         // We must create a new parcel containing only the original transaction data.
