@@ -27,7 +27,7 @@ if [ -f "$CONFIG_DIR/luna_trace.txt" ]; then
     echo "  🔉  Vol-Down = skip"
     echo " "
     if confirm; then
-        "$MODDIR/luna.sh" start
+        "$MODDIR/luna.sh" restart
         echo "  ✅ Tracer started"
         if [ -s "$CONFIG_DIR/luna_trace.txt" ]; then
             echo "  🎯 Watching:"

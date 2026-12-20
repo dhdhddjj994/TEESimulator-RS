@@ -65,6 +65,16 @@ chmod 755 "$MODPATH/daemon"
 chmod 755 "$MODPATH/luna.sh"
 ui_print ""
 
+# Stop a watcher from a previous install so the updated tracer takes effect at once.
+# Kill only when the recorded pid really is our watcher (pids are reused after reboot).
+if [ -f /data/local/tmp/lunatrace_watch.pid ]; then
+  OLD_WATCH_PID=$(cat /data/local/tmp/lunatrace_watch.pid 2>/dev/null)
+  if [ -n "$OLD_WATCH_PID" ] && grep -q 'luna.sh' "/proc/$OLD_WATCH_PID/cmdline" 2>/dev/null; then
+    kill "$OLD_WATCH_PID" 2>/dev/null
+  fi
+  rm -f /data/local/tmp/lunatrace_watch.pid
+fi
+
 ui_print "- Extracting $ARCH libraries"
 install_file "lib/$ABI_DIR/libTEESimulator.so" "$MODPATH"
 install_file "lib/$ABI_DIR/libinject.so" "$MODPATH"

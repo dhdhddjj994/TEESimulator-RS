@@ -13,6 +13,7 @@ fi
 # Luna behavior tracer: the watcher always runs and idles until
 # /data/adb/tricky_store/luna_trace.txt exists, so the list may be created at any
 # time — before or after boot — and is picked up within seconds.
+echo "$(date +%F-%T) boot: service.sh launching luna.sh watcher" >>/data/local/tmp/lunatrace_watch.log
 "$MODDIR/luna.sh" start
 
 # Clear logd size persist properties once boot completes

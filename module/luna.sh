@@ -74,11 +74,14 @@ case "$1" in
     start)
         if [ -f "$PIDFILE" ]; then
             oldpid=$(cat "$PIDFILE" 2>/dev/null)
-            if [ -n "$oldpid" ] && kill -0 "$oldpid" 2>/dev/null; then
+            # Only trust the pidfile if that pid really is our watcher; pids are
+            # reused after a reboot, so kill -0 alone would false-positive.
+            if [ -n "$oldpid" ] && grep -q 'luna.sh' "/proc/$oldpid/cmdline" 2>/dev/null; then
                 echo "luna_trace: already running (pid $oldpid)"
                 exit 0
             fi
         fi
+        rm -f "$PIDFILE"
         watch_loop &
         echo $! >"$PIDFILE"
         log "watcher started (pid $(cat "$PIDFILE"))"
@@ -88,6 +91,10 @@ case "$1" in
             log "config missing or empty: $CONFIG"
         fi
         echo "luna_trace: watcher started (pid $(cat "$PIDFILE"))"
+        ;;
+    restart)
+        "$0" stop
+        "$0" start
         ;;
     stop)
         if [ -f "$PIDFILE" ]; then
