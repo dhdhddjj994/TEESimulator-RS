@@ -63,6 +63,15 @@ object AttestationPatcher {
                 val parsedAttestation =
                     parseAttestationExtension(originalLeafHolder) ?: return originalChain
 
+                // Differential-trace aid: this is what the REAL TEE actually attested,
+                // before any spoofing. Detectors (e.g. Luna) compare their patched
+                // control probe against the genuine view it retrieves elsewhere, so
+                // surfacing the unmodified values here makes any mismatch visible.
+                SystemLogger.info(
+                    "Real TEE leaf for UID $uid: " +
+                        formatKeyDescription(ASN1Sequence(parsedAttestation.allFields))
+                )
+
                 // 2. Get the appropriate keybox for the given algorithm to sign the new
                 // certificate.
                 val keybox = getKeyboxForUidAndAlgorithm(uid, originalLeaf.sigAlgName)
