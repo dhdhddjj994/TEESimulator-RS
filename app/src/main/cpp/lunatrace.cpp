@@ -647,17 +647,17 @@ static ino_t g_self_ino = 0;
 static std::mutex g_reg_mutex;
 static std::set<std::pair<dev_t, ino_t>> g_registered;
 
+// Full-hook mode keeps a conservative symbol set: the ioctl/close/fstat family is
+// excluded because intercepting those hot variadic entry points in a live app is
+// where crashes tend to come from. Even so, full mode is opt-in via
+// /data/adb/tricky_store/luna_trace_full because it rewrites target memory.
 static const std::vector<HookDef> &hook_defs() {
     static const std::vector<HookDef> defs = {
         {"open", reinterpret_cast<void *>(hook_open), false},
         {"openat", reinterpret_cast<void *>(hook_openat), false},
-        {"open64", reinterpret_cast<void *>(hook_open64), true},
         {"stat", reinterpret_cast<void *>(hook_stat), false},
         {"lstat", reinterpret_cast<void *>(hook_lstat), false},
-        {"fstat", reinterpret_cast<void *>(hook_fstat), false},
         {"fstatat", reinterpret_cast<void *>(hook_fstatat), false},
-        {"statfs", reinterpret_cast<void *>(hook_statfs), false},
-        {"statvfs", reinterpret_cast<void *>(hook_statvfs), false},
         {"access", reinterpret_cast<void *>(hook_access), false},
         {"faccessat", reinterpret_cast<void *>(hook_faccessat), false},
         {"readlink", reinterpret_cast<void *>(hook_readlink), false},
@@ -665,12 +665,26 @@ static const std::vector<HookDef> &hook_defs() {
         {"opendir", reinterpret_cast<void *>(hook_opendir), false},
         {"fdopendir", reinterpret_cast<void *>(hook_fdopendir), false},
         {"readdir", reinterpret_cast<void *>(hook_readdir), false},
-        {"readdir64", reinterpret_cast<void *>(hook_readdir64), true},
         {"__system_property_get", reinterpret_cast<void *>(hook_prop), false},
-        {"close", reinterpret_cast<void *>(hook_close), false},
-        {"ioctl", reinterpret_cast<void *>(hook_ioctl), false},
     };
     return defs;
+}
+
+// Only hook the modules where the interesting calls actually originate: the app's own
+// packaged code and the runtime libraries that execute Java file/property APIs. Patching
+// every loaded library (150+) is what destabilized the target in earlier attempts.
+static bool module_wanted(const std::string &path) {
+    if (path.find("/data/app/") != std::string::npos) return true;
+    static const char *const kRuntimeLibs[] = {
+        "libcore.so",
+        "libjavacore.so",
+        "libopenjdk.so",
+        "libopenjdkjvm.so",
+    };
+    for (const char *name : kRuntimeLibs) {
+        if (path.ends_with(name)) return true;
+    }
+    return false;
 }
 
 static void find_self(const std::vector<lsplt::MapInfo> &maps) {
@@ -697,6 +711,7 @@ static bool register_pass() {
         if (map.path.empty() || map.path[0] == '[') continue;
         if (!(map.perms & PROT_READ)) continue;
         if (map.dev == g_self_dev && map.inode == g_self_ino) continue;
+        if (!module_wanted(map.path)) continue;
 
         const auto key = std::make_pair(map.dev, map.inode);
         if (!g_registered.insert(key).second) continue;
@@ -715,14 +730,6 @@ static bool register_pass() {
         emit("lunatrace: hooks committed for %zu modules", g_registered.size());
     }
     return registered_any;
-}
-
-static void rescan_loop() {
-    for (;;) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(1500));
-        if (!g_armed.load()) continue;
-        register_pass();
-    }
 }
 
 static bool resolve_symbols() {
@@ -779,9 +786,12 @@ extern "C" [[gnu::visibility("default")]] [[gnu::used]] bool entry(void *handle)
 
     open_log_sink();
     baseline();
-    register_pass();
-    emit("lunatrace: armed, watching process behavior");
-
-    std::thread(rescan_loop).detach();
+    if (real_access("/data/adb/tricky_store/luna_trace_full", F_OK) == 0) {
+        register_pass();
+        emit("lunatrace: full-hook mode armed");
+    } else {
+        emit("lunatrace: safe mode armed (baseline only; create "
+             "/data/adb/tricky_store/luna_trace_full to enable hooks)");
+    }
     return true;
 }

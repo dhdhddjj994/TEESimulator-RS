@@ -20,5 +20,7 @@ diag_export() {
     cp -f /sdcard/Android/data/*/files/lunatrace.log "$_dest"/ 2>/dev/null
     logcat -d -s TEESimulator > "$_dest/logcat.txt" 2>/dev/null
     logcat -d -s LunaTrace > "$_dest/logcat-lunatrace.txt" 2>/dev/null
+    logcat -d -s AndroidRuntime > "$_dest/logcat-android-runtime.txt" 2>/dev/null
+    logcat -d -b crash > "$_dest/logcat-crash.txt" 2>/dev/null
     echo "  ✅ Saved to $_dest"
 }
