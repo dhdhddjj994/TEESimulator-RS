@@ -45,7 +45,7 @@ object LunaTraceInjector {
         val packages = ConfigurationManager.getPackagesForUid(callingUid)
         if (packages.none { it in wanted }) return
 
-        val tryCount = attempts.merge(callingPid, 1, Int::plus)
+        val tryCount = attempts.merge(callingPid, 1, Int::plus) ?: 1
         if (tryCount > MAX_ATTEMPTS) return
         if (!pendingPids.add(callingPid)) return
 
