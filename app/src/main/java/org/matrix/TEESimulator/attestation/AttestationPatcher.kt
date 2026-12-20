@@ -471,18 +471,11 @@ object AttestationPatcher {
             "Original attestation data: $formattedString"
         }
 
-        // Build the Root of Trust for the patched leaf. When the real TEE leaf carries one,
-        // preserve it verbatim: detectors (e.g. Luna) retrieve the genuine attestation of a
-        // user-updated key and diff it against the patched control probe, so a re-simulated
-        // RoT is the exact fingerprint that trips them. A simulated RoT is only built when
-        // the original leaf has none.
-        val newRootOfTrust =
-            originalRootOfTrust ?: AttestationBuilder.buildRootOfTrust(null)
-        SystemLogger.debug(
-            if (originalRootOfTrust != null)
-                "Preserving genuine Root of Trust from the real TEE leaf"
-            else "No original Root of Trust; building a simulated Root of Trust"
-        )
+        // Build the new Root of Trust and add/replace it in the map. The simulated locked state
+        // is what integrity verifiers expect; user-updated keys are patched the same way on
+        // getKeyEntry, so differential detectors never get an unpatched "genuine" view to
+        // compare against.
+        val newRootOfTrust = AttestationBuilder.buildRootOfTrust(originalRootOfTrust)
         teeEnforcedMap[AttestationConstants.TAG_ROOT_OF_TRUST] =
             DERTaggedObject(true, AttestationConstants.TAG_ROOT_OF_TRUST, newRootOfTrust)
 

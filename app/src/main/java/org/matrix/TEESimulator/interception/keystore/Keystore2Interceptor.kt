@@ -72,8 +72,6 @@ object Keystore2Interceptor : AbstractKeystoreInterceptor() {
     // PERMISSION_DENIED pre-36 and a coherent virtualized grant on 36+.
     private const val GRANT_PUBLIC_API_SDK = 36
     private val deletedSoftwareKeys: MutableSet<KeyIdentifier> = ConcurrentHashMap.newKeySet()
-    private val userUpdatedKeys = ConcurrentHashMap.newKeySet<KeyIdentifier>()
-
     fun forgetDeletedKey(keyId: KeyIdentifier) {
         if (deletedSoftwareKeys.remove(keyId)) {
             SystemLogger.debug("Cleared deletion marker for ${keyId.alias}")
@@ -503,16 +501,6 @@ object Keystore2Interceptor : AbstractKeystoreInterceptor() {
                     val response = reply.readTypedObject(KeyEntryResponse.CREATOR)!!
                     val keyId = KeyIdentifier(callingUid, keyDescriptor.alias)
 
-                    if (userUpdatedKeys.remove(keyId)) {
-                        SystemLogger.trace {
-                            "[TRACE-$txId] getKeyEntry $keyId: userUpdated=true, skipping patch"
-                        }
-                        SystemLogger.debug(
-                            "[TX_ID: $txId] Skipping cert patch for user-updated key $keyId."
-                        )
-                        return TransactionResult.SkipTransaction
-                    }
-
                     val authorizations = response.metadata.authorizations
                     val parsedParameters =
                         KeyMintAttestation(
@@ -793,13 +781,6 @@ object Keystore2Interceptor : AbstractKeystoreInterceptor() {
                         )
                     }
                 else -> {}
-            }
-            descriptor.alias?.let {
-                val kid = KeyIdentifier(callingUid, it)
-                userUpdatedKeys.add(kid)
-                SystemLogger.trace {
-                    "[TRACE] updateSubcomponent $kid: not generated key, added to userUpdatedKeys"
-                }
             }
             return TransactionResult.ContinueAndSkipPost
         }
