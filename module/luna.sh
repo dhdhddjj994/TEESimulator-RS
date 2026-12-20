@@ -17,25 +17,51 @@ PIDFILE=/data/local/tmp/lunatrace_watch.pid
 DONEFILE=/data/local/tmp/lunatrace_done
 WATCHLOG=/data/local/tmp/lunatrace_watch.log
 
+log() {
+    echo "$(date +%F-%T) $*" >>"$WATCHLOG"
+}
+
 trace_pid() {
     pid=$1
     [ -z "$pid" ] && return 1
     if grep -qx "$pid" "$DONEFILE" 2>/dev/null; then
         return 0
     fi
+    log "inject liblunatrace.so -> pid $pid"
     if "$INJECTOR" "$pid" "$LIB" entry >>"$WATCHLOG" 2>&1; then
         echo "$pid" >>"$DONEFILE"
+        log "inject ok: pid $pid"
+    else
+        log "inject failed: pid $pid"
     fi
+}
+
+find_pids() {
+    pkg=$1
+    pids=$(pidof "$pkg" 2>/dev/null)
+    if [ -n "$pids" ]; then
+        echo "$pids"
+        return 0
+    fi
+    # pidof fallback: scan /proc cmdline arg0 for the exact package name.
+    for d in /proc/[0-9]*; do
+        pid=${d#/proc/}
+        [ "$pid" = "$$" ] && continue
+        cmd=$(tr '\0' ' ' <"$d/cmdline" 2>/dev/null)
+        case "$cmd" in
+            "$pkg"|"$pkg "*) echo "$pid" ;;
+        esac
+    done
 }
 
 watch_loop() {
     while :; do
         if [ -f "$CONFIG" ]; then
-            while read -r pkg; do
+            while read pkg; do
                 case "$pkg" in
                     ''|'#'*) continue ;;
                 esac
-                for pid in $(pidof "$pkg" 2>/dev/null); do
+                for pid in $(find_pids "$pkg"); do
                     trace_pid "$pid"
                 done
             done <"$CONFIG"
@@ -55,7 +81,12 @@ case "$1" in
         fi
         watch_loop &
         echo $! >"$PIDFILE"
-        echo "$(date +%F-%T) luna_trace watcher started (pid $(cat "$PIDFILE"))" >>"$WATCHLOG"
+        log "watcher started (pid $(cat "$PIDFILE"))"
+        if [ -s "$CONFIG" ]; then
+            log "watching: $(cat "$CONFIG" | tr '\n' ' ')"
+        else
+            log "config missing or empty: $CONFIG"
+        fi
         echo "luna_trace: watcher started (pid $(cat "$PIDFILE"))"
         ;;
     stop)
@@ -68,7 +99,7 @@ case "$1" in
     once)
         case "$2" in
             ''|*[!0-9]*)
-                for pid in $(pidof "$2" 2>/dev/null); do
+                for pid in $(find_pids "$2"); do
                     trace_pid "$pid"
                 done
                 ;;

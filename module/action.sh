@@ -28,7 +28,15 @@ if [ -f "$CONFIG_DIR/luna_trace.txt" ]; then
     echo " "
     if confirm; then
         "$MODDIR/luna.sh" start
-        echo "  ✅ Tracer started; run Luna, then re-open this menu to export"
+        echo "  ✅ Tracer started"
+        if [ -s "$CONFIG_DIR/luna_trace.txt" ]; then
+            echo "  🎯 Watching:"
+            cat "$CONFIG_DIR/luna_trace.txt"
+        else
+            echo "  ❌ luna_trace.txt missing or empty"
+            echo "  Create it with the package name and try again"
+        fi
+        echo "  Run Luna, then re-open this menu to export"
         exit 0
     fi
 fi
