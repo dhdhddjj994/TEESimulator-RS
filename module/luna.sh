@@ -55,6 +55,7 @@ case "$1" in
         fi
         watch_loop &
         echo $! >"$PIDFILE"
+        echo "$(date +%F-%T) luna_trace watcher started (pid $(cat "$PIDFILE"))" >>"$WATCHLOG"
         echo "luna_trace: watcher started (pid $(cat "$PIDFILE"))"
         ;;
     stop)

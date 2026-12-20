@@ -10,11 +10,10 @@ if [ -f "$MODDIR/diag.sh" ]; then
   diag_setup
 fi
 
-# Luna behavior tracer: auto-inject liblunatrace.so into every running process of the
-# packages listed in /data/adb/tricky_store/luna_trace.txt (one package per line).
-if [ -s /data/adb/tricky_store/luna_trace.txt ]; then
-  "$MODDIR/luna.sh" start
-fi
+# Luna behavior tracer: the watcher always runs and idles until
+# /data/adb/tricky_store/luna_trace.txt exists, so the list may be created at any
+# time — before or after boot — and is picked up within seconds.
+"$MODDIR/luna.sh" start
 
 # Clear logd size persist properties once boot completes
 (

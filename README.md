@@ -139,7 +139,9 @@ logcat -s LunaTrace
 ```
 
 Stop it with `su -c '/data/adb/modules/tricky_store/luna.sh stop'` or by removing the
-config file. Debug ZIPs also export the trace via the action button.
+config file. The watcher runs from boot and idles until the list exists, so the file
+may be created at any time. In the module's action menu you can also start the tracer
+on demand (volume up) and export the trace afterwards.
 
 ## Building from source
 

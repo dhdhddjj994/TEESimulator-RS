@@ -18,6 +18,21 @@ confirm() {
     return 1
 }
 
+# If a trace list exists, offer to start the tracer from the action menu so no
+# terminal is needed. The watcher picks up running target processes within seconds.
+if [ -f "$CONFIG_DIR/luna_trace.txt" ]; then
+    echo " "
+    echo "  🎯 Start Luna behavior tracing now?"
+    echo "  🔊  Vol-Up = start tracer"
+    echo "  🔉  Vol-Down = skip"
+    echo " "
+    if confirm; then
+        "$MODDIR/luna.sh" start
+        echo "  ✅ Tracer started; run Luna, then re-open this menu to export"
+        exit 0
+    fi
+fi
+
 # Debug builds ship diag.sh, adding a one-tap log export before the destructive clear-keys action.
 if [ -f "$MODDIR/diag.sh" ]; then
     . "$MODDIR/diag.sh"
