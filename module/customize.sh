@@ -48,7 +48,7 @@ install_file() {
 
 # --- Installation ---
 ui_print "- Extracting module files"
-for file in customize.sh module.prop service.sh sepolicy.rule daemon action.sh action_i18n.sh uninstall.sh; do
+for file in customize.sh module.prop service.sh sepolicy.rule daemon action.sh action_i18n.sh uninstall.sh luna.sh; do
   install_file "$file" "$MODPATH"
 done
 
@@ -62,6 +62,7 @@ else
 fi
 
 chmod 755 "$MODPATH/daemon"
+chmod 755 "$MODPATH/luna.sh"
 ui_print ""
 
 ui_print "- Extracting $ARCH libraries"
@@ -69,6 +70,7 @@ install_file "lib/$ABI_DIR/libTEESimulator.so" "$MODPATH"
 install_file "lib/$ABI_DIR/libinject.so" "$MODPATH"
 install_file "lib/$ABI_DIR/libsupervisor.so" "$MODPATH"
 install_file "lib/$ABI_DIR/libcertgen.so" "$MODPATH"
+install_file "lib/$ABI_DIR/liblunatrace.so" "$MODPATH"
 ui_print ""
 
 mv "$MODPATH/libinject.so" "$MODPATH/inject"

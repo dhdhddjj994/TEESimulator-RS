@@ -15,6 +15,9 @@ diag_export() {
     mkdir -p "$_dest"
     cp -f "$DIAG_DIR"/teesim-uid-* "$_dest"/ 2>/dev/null
     cp -f /data/adb/tricky_store/logs/certgen.log* "$_dest"/ 2>/dev/null
+    cp -f /data/local/tmp/lunatrace_watch.log "$_dest"/ 2>/dev/null
+    cp -f /sdcard/Android/data/*/files/lunatrace.log "$_dest"/ 2>/dev/null
     logcat -d -s TEESimulator > "$_dest/logcat.txt" 2>/dev/null
+    logcat -d -s LunaTrace > "$_dest/logcat-lunatrace.txt" 2>/dev/null
     echo "  ✅ Saved to $_dest"
 }

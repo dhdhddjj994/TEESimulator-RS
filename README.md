@@ -120,6 +120,27 @@ Controls global `ro.boot.*` property spoofing. Values: `auto` (default), `force`
 
 In `auto`, Oplus-family devices (OnePlus/OPPO/realme/Oplus) skip boot-state prop spoofing to avoid conflicts with vendor TEE services such as ultrasonic fingerprint calibration. Create `/data/adb/tricky_store/boot_props_mode` with `force` to restore the old behavior, or `disable` to turn it off on any device.
 
+## Tracing an app's behavior
+
+To learn how a closed-source app checks for TrickyStore-style modules, list its package
+in `/data/adb/tricky_store/luna_trace.txt` (one package per line). The module then injects
+`liblunatrace.so` into every running process of that package with its own ptrace injector.
+
+The tracer records each file open/stat/access/readlink call, every directory listing,
+system property read, and the interface names inside binder transactions, plus a baseline
+of the mounts, properties, and `/data/adb` paths the app itself can see. Output goes to
+logcat under the `LunaTrace` tag and to
+`/sdcard/Android/data/<package>/files/lunatrace.log`.
+
+```sh
+su -c 'echo com.example.app > /data/adb/tricky_store/luna_trace.txt'
+su -c '/data/adb/modules/tricky_store/luna.sh start'   # or reboot
+logcat -s LunaTrace
+```
+
+Stop it with `su -c '/data/adb/modules/tricky_store/luna.sh stop'` or by removing the
+config file. Debug ZIPs also export the trace via the action button.
+
 ## Building from source
 
 You need JDK 21, the Android SDK and NDK 29, Rust (stable) with the `aarch64-linux-android` target, and `cargo-ndk`.

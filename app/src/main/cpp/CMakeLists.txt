@@ -26,6 +26,10 @@ target_link_libraries(libinject.so PRIVATE lsplt_static)
 add_executable(libsupervisor.so supervisor.cpp)
 target_link_libraries(libsupervisor.so PRIVATE log)
 
+add_library(lunatrace SHARED lunatrace.cpp)
+target_include_directories(lunatrace PUBLIC external/linux-kernel/include)
+target_link_libraries(lunatrace PRIVATE lsplt_static log dl)
+
 add_library(${CMAKE_PROJECT_NAME} SHARED binder_interceptor.cpp)
 target_include_directories(${CMAKE_PROJECT_NAME} PUBLIC external/linux-kernel/include include)
 target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE binder lsplt_static utils)

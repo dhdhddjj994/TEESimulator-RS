@@ -7,6 +7,12 @@ for pid in $(pidof TEESimulator) $(pidof supervisor) $(pidof daemon); do
     kill -9 "$pid" 2>/dev/null
 done
 
+# Stop the luna tracer watcher and drop its bookkeeping files.
+if [ -f /data/local/tmp/lunatrace_watch.pid ]; then
+    kill "$(cat /data/local/tmp/lunatrace_watch.pid)" 2>/dev/null
+fi
+rm -f /data/local/tmp/lunatrace_watch.pid /data/local/tmp/lunatrace_done /data/local/tmp/lunatrace_watch.log
+
 rm -rf "$CONFIG_DIR/persistent_keys"
 rm -f "$CONFIG_DIR/tee_status.txt"
 rm -f "$CONFIG_DIR/boot_hash.bin" "$CONFIG_DIR/boot_key.bin"

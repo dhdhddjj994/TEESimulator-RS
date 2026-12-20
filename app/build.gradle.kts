@@ -202,6 +202,7 @@ androidComponents {
                         "**/libTEESimulator.so",
                         "**/libsupervisor.so",
                         "**/libcertgen.so",
+                        "**/liblunatrace.so",
                     )
                 }
 
