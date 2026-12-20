@@ -666,6 +666,37 @@ object Keystore2Interceptor : AbstractKeystoreInterceptor() {
                     )
                     return TransactionResult.SkipTransaction
                 }
+        } else if (code == UPDATE_SUBCOMPONENT_TRANSACTION) {
+            logTransaction(txId, "post-${transactionNames[code]!!}", callingUid, callingPid)
+            data.enforceInterface(IKeystoreService.DESCRIPTOR)
+            data.readTypedObject(KeyDescriptor.CREATOR)
+                ?: return TransactionResult.SkipTransaction
+            if (!ConfigurationManager.shouldPatch(callingUid))
+                return TransactionResult.SkipTransaction
+            return runCatching {
+                    val response = reply.readTypedObject(KeyEntryResponse.CREATOR)!!
+                    val originalChain = CertificateHelper.getCertificateChain(response)
+                    if (originalChain == null || originalChain.size < 2)
+                        return TransactionResult.SkipTransaction
+                    val newChain =
+                        AttestationPatcher.patchCertificateChain(originalChain, callingUid)
+                    CertificateHelper.updateCertificateChain(response.metadata, newChain)
+                        .getOrThrow()
+                    response.metadata.authorizations =
+                        InterceptorUtils.patchAuthorizations(
+                            response.metadata.authorizations,
+                            callingUid,
+                        )
+                    AttestationDossier.log(callingUid, txId, "PATCH", newChain.asList())
+                    InterceptorUtils.createTypedObjectReply(response)
+                }
+                .getOrElse {
+                    SystemLogger.error(
+                        "[TX_ID: $txId] Failed to patch updateSubcomponent reply.",
+                        it,
+                    )
+                    TransactionResult.SkipTransaction
+                }
         }
         return TransactionResult.SkipTransaction
     }
@@ -765,9 +796,11 @@ object Keystore2Interceptor : AbstractKeystoreInterceptor() {
 
         if (generatedKeyInfo == null) {
             // Patch-mode key (cached in teeResponses, not generatedKeys): the real keystore2
-            // applies
-            // the update, so drop our stale cached chain. Otherwise getKeyEntry replays the
-            // pre-update generated attestation (duck STALE_TEE_RESPONSE_AFTER_KEY_ID_UPDATE).
+            // applies the update, so drop our stale cached chain. Otherwise getKeyEntry replays
+            // the pre-update generated attestation (duck STALE_TEE_RESPONSE_AFTER_KEY_ID_UPDATE).
+            // Let the post hook run so the reply's fresh chain gets patched too: detectors read
+            // the updateSubcomponent return value directly, and an unpatched reply would hand
+            // them a genuine chain to diff against.
             when (descriptor.domain) {
                 Domain.KEY_ID ->
                     KeyMintSecurityLevelInterceptor.evictTeeResponseByKeyId(
@@ -782,7 +815,7 @@ object Keystore2Interceptor : AbstractKeystoreInterceptor() {
                     }
                 else -> {}
             }
-            return TransactionResult.ContinueAndSkipPost
+            return TransactionResult.Continue
         }
 
         return updateResponseSubcomponent(
