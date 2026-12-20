@@ -69,7 +69,7 @@ object AttestationPatcher {
                 // surfacing the unmodified values here makes any mismatch visible.
                 SystemLogger.info(
                     "Real TEE leaf for UID $uid: " +
-                        formatKeyDescription(ASN1Sequence(parsedAttestation.allFields))
+                        formatKeyDescription(DLSequence(parsedAttestation.allFields))
                 )
 
                 // 2. Get the appropriate keybox for the given algorithm to sign the new
