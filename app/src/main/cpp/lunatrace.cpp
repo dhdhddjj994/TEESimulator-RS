@@ -592,7 +592,7 @@ static int hook_ioctl(int fd, unsigned long request, ...) {
 
     if (request == BINDER_WRITE_READ && arg != nullptr && result == 0) {
         auto *bwr = static_cast<struct binder_write_read *>(arg);
-        if (bwr->write_buffer != nullptr && bwr->write_size > 0) {
+        if (bwr->write_buffer != 0 && bwr->write_size > 0) {
             char link[64];
             char fpath[256] = {};
             snprintf(link, sizeof(link), "/proc/self/fd/%d", fd);
@@ -600,7 +600,8 @@ static int hook_ioctl(int fd, unsigned long request, ...) {
             if (n <= 0) snprintf(fpath, sizeof(fpath), "fd%d", fd);
 
             std::string strings;
-            const auto *p = static_cast<const unsigned char *>(bwr->write_buffer);
+            const auto *p =
+                reinterpret_cast<const unsigned char *>(static_cast<uintptr_t>(bwr->write_buffer));
             const size_t limit = bwr->write_size < 2048 ? bwr->write_size : 2048;
             const unsigned char *run = nullptr;
             size_t runlen = 0;
